@@ -7,17 +7,7 @@ from . import catalog, config, forecast, geo, model
 
 
 def forecast_window(cfg):
-    """Run STEP for one configuration and write the forecast file.
-
-    Parameters
-    ----------
-    cfg : config.Config
-
-    Returns
-    -------
-    pathlib.Path
-        The written forecast.
-    """
+    """Run one window and write the forecast. Returns the output path."""
     p = cfg.params
     bg = geo.Grid(geo.rect(p.lat_min, p.lon_min, p.lat_max, p.lon_max), p.spacing, (p.anchor, p.anchor))
     skip = 0 if p.mmin - 2.0 <= 0 else int(math.floor((p.mmin - 2.0) / p.dm + 0.5))

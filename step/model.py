@@ -45,7 +45,7 @@ class Params:
 
 
 def seqsum(x, axis=-1):
-    """Left to right sum, as a Java loop does."""
+    """Sequential sum, as in Java."""
     x = np.moveaxis(np.asarray(x, dtype=float), axis, -1)
     s = np.zeros(x.shape[:-1])
     for i in range(x.shape[-1]):
@@ -54,13 +54,13 @@ def seqsum(x, axis=-1):
 
 
 def gr(b, n, mags):
-    """Incremental Gutenberg-Richter rates scaled to a total of ``n``."""
+    """Incremental GR rates with total n."""
     rel = np.array([fits.pw(10.0, -b * x) for x in mags])
     return (np.asarray(n, dtype=float) / seqsum(rel))[..., None] * rel
 
 
 def omori(k, c, p, t0, t1):
-    """Number of events between ``t0`` and ``t1`` days for Omori-Utsu k, c, p."""
+    """Omori-Utsu number of events from t0 to t1 days."""
     if p == 1:
         return k * fits.log((t1 + c) / (t0 + c))
     q = 1 - p
@@ -68,11 +68,7 @@ def omori(k, c, p, t0, t1):
 
 
 def density(ms, zone, fault=None, spacing=0.05, cutoff=0.5):
-    """Inverse squared distance weights of zone nodes, normalised to one.
-
-    Distances are to the hypocentre, or to the two segments of ``fault``, and
-    never less than ``cutoff`` grid cells.
-    """
+    """1/r^2 weights over the zone, r floored at the cutoff."""
     if fault is None:
         r = geo.approx_dist(ms.y, ms.x, zone.lat, zone.lon)
     else:
@@ -119,7 +115,7 @@ class Sequence:
         return gr(p.b, n, p.mags)
 
     def typeii(self):
-        """Replace the circular zone by a buffer around a synthetic fault."""
+        """Type II zone from a synthetic fault."""
         n = len(self.after)
         n1, n9 = math.floor(0.01 * n + 0.5), math.floor(0.99 * n + 0.5)
         by = sorted(self.after, key=lambda e: (e.y, e.x))
@@ -145,7 +141,7 @@ class Sequence:
         return self.combine(gen)
 
     def combine(self, gen):
-        """AIC weighted sum of the generic, sequence and spatial models per node."""
+        """AIC weighted generic + sequence + spatial rates."""
         p, z, ms = self.par, self.zone, self.ms
         t0, t1 = (self.t0, self.t1) if p.fix_times else (0.0, 0.0)
         kgen = 10.0 ** (p.a + p.b * (ms.mag - p.mmin)) * self.kscale
@@ -197,28 +193,21 @@ class Sequence:
 
 
 def run(events, bg, bgrates, par, tf, days):
-    """Run STEP for one forecast window.
-
-    Parameters
-    ----------
-    events : list of Event
-        Catalog in processing order (the Java code does not sort it).
-    bg : geo.Grid
-        Background grid.
-    bgrates : list
-        Background incremental rates per node (or None).
-    par : Params
-    tf : int
-        Forecast start, UTC epoch milliseconds.
-    days : float
-        Forecast length in days.
-
-    Returns
-    -------
-    list
-        Rates per background node, (nbins,) arrays or None.
-    list of Sequence
     """
+        Run STEP for one forecast window.
+    
+        Parameters
+        ----------
+        events : list of Event
+            In processing order (Java doesn't sort).
+        tf : int
+            Forecast start in ms.
+        days : float
+    
+        Returns
+        -------
+        rates per bg node, sequences
+        """
     n = len(events)
     box, info = np.zeros((n, 4)), np.zeros((n, 3))
     static = np.zeros(n, dtype=bool)

@@ -26,7 +26,7 @@ class Event:
 
 
 def millis(y, mo, d, h=0, mi=0, s=0):
-    """UTC epoch milliseconds, lenient like java.util.GregorianCalendar."""
+    """UTC ms, lenient like GregorianCalendar."""
     y += (mo - 1) // 12
     mo = (mo - 1) % 12 + 1
     days = calendar.timegm((y, mo, 1, 0, 0, 0)) // 86400 + d - 1
@@ -34,29 +34,12 @@ def millis(y, mo, d, h=0, mi=0, s=0):
 
 
 def read_step(path, t0, t1, box, zmax=40.0, fix=False):
-    """Read a STEP/CSEP text catalog in file order.
-
-    Parameters
-    ----------
-    path : str
-        Whitespace separated: lon lat year month day mag, four depth and time
-        columns (see ``fix``), three error columns and an id.
-    t0, t1 : int
-        Catalog start and forecast start, UTC epoch milliseconds.
-    box : tuple
-        (lat_min, lat_max, lon_min, lon_max) search bounds.
-    zmax : float
-        Maximum depth.
-    fix : bool
-        Read hour, minute, second and depth from columns 6-9, as the file
-        is written. By default the Java column order is kept: depth is
-        column 6, hour 7, minute 8 and second 9.
-
-    Notes
-    -----
-    Event times are read as GMT+8, as the Java code does, so every event is
-    eight hours earlier than written. ``fix`` reads them as UTC.
     """
+        STEP text catalog, in file order.
+    
+        By default uses the Java column order (depth, hour, min, sec) and GMT+8
+        times. ``fix`` reads hour, min, sec, depth in UTC.
+        """
     cols = (9, 6, 7, 8) if fix else (6, 7, 8, 9)
     out = []
     with open(path) as f:
@@ -76,15 +59,10 @@ def read_step(path, t0, t1, box, zmax=40.0, fix=False):
 
 
 def read_csv(path, t0, t1, box, mmin=2.95, zmax=45.5, zstep=40.0, fix=False):
-    """Read a pyCSEP csv catalog the way the old wrapper fed it to the Java code.
-
-    Longitudes are tested in 0-360 but kept as written, magnitudes rounded
-    to one decimal, seconds truncated, and the list is reversed (newest first
-    for a sorted catalog). The id is column 5, as in the wrapper. Unless ``fix`` is set,
-    the fields are then shifted as the Java reader shifts them: the hour
-    becomes the depth, the minute the hour, the second the minute and the
-    integer depth the second, and times are read as GMT+8.
     """
+        pyCSEP csv catalog, read as the old wrapper passed it to Java (reversed,
+        id from column 5, same column shift unless ``fix``).
+        """
     rows = []
     with open(path, newline="") as f:
         for r in csv.reader(f):

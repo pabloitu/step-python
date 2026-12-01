@@ -28,7 +28,7 @@ def div(a, b):
 
 
 def gr_fit(mags, binning=0.1):
-    """Aki maximum likelihood a and b values (MaxLikeGR_Calc)."""
+    """Aki a, b values (MaxLikeGR_Calc)."""
     mn = mags[0]
     for m in mags[1:]:
         if m < mn:
@@ -51,13 +51,7 @@ def intervals(events):
 
 
 def omori_fit(events, c=0.05, p=1.2, step=0.05, minstep=1e-4, tol=0.001, nmax=500):
-    """Fixed-c Omori p and k by the bisection-like search of MaxLikeOmori_Calc.
-
-    Returns
-    -------
-    p, c, k : float
-        ``p`` and ``k`` are NaN when the search does not converge.
-    """
+    """Fixed-c Omori fit as in MaxLikeOmori_Calc. p, k are NaN if it doesn't converge."""
     t = [d * 0.001 for d in intervals(events)]
     n = len(t)
     e2 = old = 1.0
@@ -93,7 +87,7 @@ def omori_fit(events, c=0.05, p=1.2, step=0.05, minstep=1e-4, tol=0.001, nmax=50
 
 
 def ogata(k, c, p, events):
-    """Ogata log likelihood of a list of events, times in milliseconds."""
+    """Ogata log likelihood, times in ms."""
     t = sorted(float(d) for d in intervals(events)) if len(events) > 1 else []
     mn, mx = (t[0], t[-1]) if t else (0.0, 0.0)
     q = 1 - p
@@ -110,7 +104,7 @@ def ogata(k, c, p, events):
 
 
 def aic(n, k, ll):
-    """Small sample AIC with Java integer division in the correction."""
+    """AICc, with Java int division."""
     d = n - k - 1
     if d == 0:
         return -2.0 * ll + 2 * k

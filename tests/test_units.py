@@ -58,8 +58,7 @@ class TestFits(unittest.TestCase):
         self.assertAlmostEqual(sum(w), 1.0)
 
     def test_omori_fit_no_convergence(self):
-        # the step never shrinks (as in the Java code), so the search runs out
-        # of iterations and gives NaN for p and k
+        # step never shrinks in java, so no convergence
         rng = np.random.default_rng(0)
         c, p = 0.05, 1.1
         t = c * ((1 - rng.random(3000)) ** (1 / (1 - p)) - 1)

@@ -8,7 +8,7 @@ R = 6371.0072
 
 
 def cos(x):
-    """Element-wise libm cosine (numpy may use a SIMD cosine that differs in the last bit)."""
+    """libm cos, np.cos can differ in the last bit."""
     x = np.asarray(x, dtype=float)
     return np.array([math.cos(v) for v in x.ravel()]).reshape(x.shape)
 
@@ -24,7 +24,7 @@ def r5(x):
 
 
 def deg(x):
-    """Degrees as returned by an OpenSHA Location built from ``x``."""
+    """Degrees as an OpenSHA Location returns them."""
     return r5(np.asarray(x, dtype=float) * TR * TD)
 
 
@@ -33,7 +33,7 @@ def f32(x):
 
 
 def move(lat, lon, az, d):
-    """Point at azimuth ``az`` (rad) and distance ``d`` (km), radians in and degrees out."""
+    """Point at azimuth az (rad), distance d (km)."""
     sl, cl = math.sin(lat), math.cos(lat)
     sd, cd = math.sin(d / R), math.cos(d / R)
     la = math.asin(sl * cd + cl * sd * math.cos(az))
@@ -52,7 +52,7 @@ def azimuth(lat1, lon1, lat2, lon2):
 
 
 class Poly:
-    """Polygon with float32 vertices, tested like java.awt.geom.Area."""
+    """float32 polygon, contains() as java.awt.geom.Area."""
 
     def __init__(self, lat, lon):
         y, x = f32(lat), f32(lon)
@@ -109,7 +109,7 @@ def rect(lat1, lon1, lat2, lon2):
 
 
 def ring(lat, lon, r):
-    """36-gon of radius ``r`` km around a point given in radians."""
+    """36-gon, radius r km."""
     pts = [move(lat, lon, a * TR, r) for a in np.arange(0.0, 360.0, 10.0)]
     la, lo = np.array(pts).T
     return deg(deg(la)), deg(deg(lo))
@@ -129,7 +129,7 @@ def box(p, q, r):
 
 
 def buffer(pts, r):
-    """Union of circles and boxes around a polyline of (lat, lon) radian points."""
+    """Buffer around a polyline (radians)."""
     parts = [circle(*pts[0], r)]
     for p, q in zip(pts[:-1], pts[1:]):
         parts += [box(p, q, r), circle(*q, r)]
@@ -153,7 +153,7 @@ def axis(start, mx, s):
 
 
 class Grid:
-    """Gridded region: node centres (lat-major) of a polygon, like OpenSHA GriddedRegion."""
+    """OpenSHA GriddedRegion nodes."""
 
     def __init__(self, shape, s, anchor=(0.0, 0.0), clip=None):
         self.shape, self.s, self.clip = shape, s, clip
@@ -198,7 +198,7 @@ def horz_dist(lat1, lon1, lat2, lon2):
 
 
 def dist_to_line(p1, p2, lat, lon):
-    """OpenSHA getApproxHorzDistToLine, ``p1``/``p2`` in radians, nodes in degrees."""
+    """OpenSHA getApproxHorzDistToLine."""
     la3, lo3 = lat * TR, lon * TR
     c = cos(0.5 * la3 + 0.25 * p1[0] + 0.25 * p2[0])
     x1, x2 = (p1[1] - lo3) * c, (p2[1] - lo3) * c

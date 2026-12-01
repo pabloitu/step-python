@@ -1,9 +1,6 @@
-"""Compare against forecasts made by the Java OpenSHA STEP code on the same inputs.
-
-The artifacts are a Canterbury/Kaikoura subset of input/catalog.csep (Nov 2016),
-a synthetic non-zero background on a 0.1 degree grid, and the Java output
-(OpenSHA step-aftershock.jar) for a 1-day window with the catalog newest first,
-and 1- and 7-day windows oldest first (sequence and spatial models active).
+"""
+Java STEP output vs the port. Kaikoura subset of catalog.csep (Nov 2016), synthetic
+background on a 0.1 deg grid. 1 day newest first, 1 and 7 days sorted.
 """
 import gzip
 import shutil

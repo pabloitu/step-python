@@ -11,11 +11,7 @@ def key(lat, lon, prec):
 
 
 def read_background(path, grid, nbins, skip, prec=0.01):
-    """Background rates per grid node, ``None`` where a node is not in the file.
-
-    Each line is: flag lon lat r_0 r_1 ..., with ``skip`` leading rate columns
-    dropped so that the first kept column is the minimum forecast magnitude.
-    """
+    """Rates per grid node (None if missing), first ``skip`` bins dropped."""
     rows = {}
     with open(path) as f:
         for line in f:
@@ -47,7 +43,7 @@ def jstr(x):
 
 
 def write(path, grid, rates, mmin, dm, spacing, zmin=0.0, zmax=40.0):
-    """Write rates in the STEP/CSEP ascii format of the Java code."""
+    """Write the forecast in the Java ascii format."""
     h = spacing / 2.0
     zs = f"{jstr(zmin)}    {jstr(zmax)}"
     with open(path, "w") as f:

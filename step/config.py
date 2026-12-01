@@ -28,22 +28,11 @@ def utc(s):
 
 
 def read(path):
-    """Read a STEP ``step_config.yaml`` (the floatCSEP args file).
+    """
+    Read step_config.yaml (keys as in the old wrapper, paths relative to it).
 
-    Paths are relative to the file. Keys and their meaning follow the old
-    Java wrapper: ``catalog.min_magnitude`` is the mainshock threshold,
-    ``catalog.max_magnitude``/``delta_magnitude`` the forecast bins, and
-    ``forecast.min_magnitude`` the lowest forecast bin.
-
-    An optional ``model`` section switches off Java quirks, all False by
-    default so that the Java output is reproduced:
-
-    - ``fix_catalog``: read catalog times and depths as written (UTC).
-    - ``sort_catalog``: process events oldest first.
-    - ``fix_times``: integrate the sequence and spatial models over the
-      forecast window instead of from 0 to 0 days.
-    - ``fix_length``: use the window length even if ``forecast.region_code``
-      is set (the Java wrapper passes ``region_code`` as the length in days).
+    Optional ``model`` section, all False by default (same output as Java):
+    fix_catalog, sort_catalog, fix_times, fix_length. See README.
     """
     path = Path(path).resolve()
     with open(path) as f:

@@ -27,7 +27,7 @@ class TestJavaRegression(unittest.TestCase):
     def tearDown(self):
         shutil.rmtree(self.tmp)
 
-    def forecast(self, cat, end, prefix, model=None):
+    def forecast(self, cat, end, prefix, model={"java": True}):
         c = {
             "start_date": "2016-11-16T00:00:00",
             "end_date": end,
@@ -42,7 +42,7 @@ class TestJavaRegression(unittest.TestCase):
                      "bounds": {"lat_min": -43.0, "lat_max": -42.0,
                                 "lon_min": 172.5, "lon_max": 174.0}},
         }
-        if model:
+        if model is not None:
             c["model"] = model
         path = self.tmp / f"{prefix}.yaml"
         path.write_text(yaml.safe_dump(c))
@@ -67,8 +67,7 @@ class TestJavaRegression(unittest.TestCase):
                          self.expected("sorted7"))
 
     def test_fixes_change_output(self):
-        a = self.forecast("catalog.csv", "2016-11-17T00:00:00", "e",
-                          {"fix_times": True, "fix_catalog": True, "sort_catalog": True})
+        a = self.forecast("catalog.csv", "2016-11-17T00:00:00", "e", {})
         self.assertNotEqual(a, self.expected("newest"))
         self.assertEqual(len(a.splitlines()), len(self.expected("newest").splitlines()))
 

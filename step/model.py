@@ -26,13 +26,15 @@ class Params:
     prec: float = 0.01
     anchor: float = 0.0
     cutoff: float = 0.5
-    mc: float = 4.0
+    mc: float = None
+    dmc: float = 0.2
+    mc_large: float = 4.5
     addmc: float = 0.05
     nmin: int = 100
     kgen: int = 0
     kseq: int = 0
     kspa: int = 3
-    fix_times: bool = False
+    java: bool = False
 
     @property
     def nbins(self):
@@ -136,17 +138,32 @@ class Sequence:
         if self.updated:
             self.kscale = density(self.ms, self.zone, self.fault, p.spacing, p.cutoff)
         gen = self.generic()
-        if len(self.after) < p.nmin or sum(e.mag >= p.mc for e in self.after) <= p.nmin:
+        if p.java:
+            if len(self.after) < p.nmin or sum(e.mag >= 4.0 for e in self.after) <= p.nmin:
+                return gen
+            return self.combine(gen)
+        mc = self.mcomp()
+        if sum(e.mag >= mc - p.dm / 2 for e in self.after) < p.nmin:
             return gen
-        return self.combine(gen)
+        return self.combine_fixed(gen, mc)
+
+    def mcomp(self):
+        p = self.par
+        if p.mc is not None:
+            mc = p.mc
+        elif self.after:
+            mc = fits.maxc([e.mag for e in self.after], p.dm) + p.dmc
+        else:
+            return math.inf
+        return max(mc, p.mc_large) if self.ms.mag >= 7 else mc
 
     def combine(self, gen):
         """AIC weighted generic + sequence + spatial rates."""
         p, z, ms = self.par, self.zone, self.ms
-        t0, t1 = (self.t0, self.t1) if p.fix_times else (0.0, 0.0)
+        t0, t1 = 0.0, 0.0
         kgen = 10.0 ** (p.a + p.b * (ms.mag - p.mmin)) * self.kscale
 
-        mc = 4.5 if ms.mag >= 7 else p.mc + p.addmc
+        mc = 4.5 if ms.mag >= 7 else 4.0 + p.addmc
         ev = [e for e in self.after if e.mag >= mc]
         sa, _ = fits.gr_fit([e.mag for e in ev]) if ev else (math.nan, math.nan)
         sp, sc, sk = fits.omori_fit(ev) if len(ev) > 1 else (math.nan, 0.05, math.nan)
@@ -154,7 +171,7 @@ class Sequence:
         kseq[-1] = 0.0
         seq = gr(sa, omori(kseq, sc, sp, t0, t1), p.mags)
 
-        m2 = p.mc + 0.2
+        m2 = 4.2
         na = sum(e.mag >= m2 for e in self.after)
         r = 15.0 if na < 1000 else 12.0 if na < 1500 else 10.0 if na < 2000 else 75.0
         ey = np.array([e.y for e in self.after])
@@ -191,23 +208,73 @@ class Sequence:
                 out[j, i] = v
         return out
 
+    def combine_fixed(self, gen, mc):
+        """AIC weighted generic + sequence + spatial rates."""
+        p, z, ms = self.par, self.zone, self.ms
+        h = p.dm / 2
+        tobs = self.t0
+        dt = lambda evs: [(e.t - ms.t) / 86400000.0 for e in evs]
+        kgen = 10.0 ** (p.a + p.b * (ms.mag - p.mmin))
+
+        ev = [e for e in self.after if e.mag >= mc - h and e.t > ms.t]
+        _, sb = fits.gr_fit([e.mag for e in ev], p.dm)
+        sp, sc, sk = fits.omori_mle(dt(ev), tobs, p.c)
+        kseq = sk * 10.0 ** (-sb * (p.mmin - mc))
+        seq = gr(sb, omori(kseq * self.kscale, sc, sp, self.t0, self.t1), p.mags)
+
+        m2 = mc + p.dmc
+        al = [e for e in ev if e.mag >= m2 - h]
+        na = len(al)
+        r = 15.0 if na < 1000 else 12.0 if na < 1500 else 10.0 if na < 2000 else 75.0
+        ey = np.array([e.y for e in al])
+        ex = np.array([e.x for e in al])
+        ta = np.array(dt(al))
+        out = np.zeros_like(gen)
+        for j in range(len(z)):
+            c = geo.circle(z.lat[j] * geo.TR, z.lon[j] * geo.TR, r)
+            k = np.nonzero(c.contains(ey, ex))[0] if na else np.array([], dtype=int)
+            t, n = ta[k], len(k)
+            f = self.kscale[c.contains(z.lat, z.lon)].sum()
+            lg = fits.omori_ll(kgen * 10.0 ** (-p.b * (m2 - p.mmin)) * f, p.c, p.p, t, tobs)
+            ls = fits.omori_ll(kseq * 10.0 ** (-sb * (m2 - p.mmin)) * f, sc, sp, t, tobs)
+            spa = np.full(gen.shape[1], math.nan)
+            lp = math.nan
+            if n >= p.nmin:
+                _, pb = fits.gr_fit([al[i].mag for i in k], p.dm)
+                pp, pc, pk = fits.omori_mle(t, tobs, p.c)
+                lp = fits.omori_ll(pk, pc, pp, t, tobs)
+                area = (p.spacing * 111.19) ** 2 * math.cos(z.lat[j] * geo.TR) / (math.pi * r * r)
+                kn = pk * area * 10.0 ** (-pb * (p.mmin - m2))
+                spa = gr(pb, omori(kn, pc, pp, self.t0, self.t1), p.mags)
+            a = np.array([fits.aicc(n, p.kgen, lg), fits.aicc(n, p.kseq, ls),
+                          fits.aicc(n, p.kspa, lp)])
+            ok = np.isfinite(a) & np.array([True, np.all(np.isfinite(seq[j])),
+                                            np.all(np.isfinite(spa))])
+            if not ok.any():
+                out[j] = gen[j]
+                continue
+            w = np.where(ok, np.exp(-0.5 * (a - a[ok].min())), 0.0)
+            w /= w.sum()
+            out[j] = sum(y * x for x, y in zip((gen[j], seq[j], spa), w) if y > 0)
+        return out
+
 
 def run(events, bg, bgrates, par, tf, days):
     """
-        Run STEP for one forecast window.
-    
-        Parameters
-        ----------
-        events : list of Event
-            In processing order (Java doesn't sort).
-        tf : int
-            Forecast start in ms.
-        days : float
-    
-        Returns
-        -------
-        rates per bg node, sequences
-        """
+    Run STEP for one forecast window.
+
+    Parameters
+    ----------
+    events : list of Event
+        In processing order.
+    tf : int
+        Forecast start in ms.
+    days : float
+
+    Returns
+    -------
+    rates per bg node, sequences
+    """
     n = len(events)
     box, info = np.zeros((n, 4)), np.zeros((n, 3))
     static = np.zeros(n, dtype=bool)

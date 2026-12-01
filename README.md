@@ -18,33 +18,40 @@ Output goes to `{output_dir}/{output_prefix}_{start}_{end}.dat`, same format as 
 ## Config
 
 Same keys as the old wrapper. `catalog.min_magnitude` is the mainshock threshold,
-`catalog.max_magnitude`/`delta_magnitude` and `forecast.min_magnitude` set the bins,
-`forecast.region_code` is the forecast length in days (as in Java), and
-`forecast.length_days` overrides it.
+`catalog.max_magnitude`/`delta_magnitude` and `forecast.min_magnitude` set the bins.
+The forecast length is `end_date - start_date`, or `forecast.length_days`.
+
+Optional `model` section:
+
+    model:
+      mc: null        # fixed Mc for the sequence fits, null = max curvature + dmc
+      dmc: 0.2
+      mc_large: 4.5   # Mc floor for M >= 7 mainshocks
+      nmin: 100       # events needed for the sequence and spatial models
+      java: false     # true reproduces the Java code, bugs included
 
 ## Java bugs
 
-The output is byte-identical to the Java code, including its bugs:
+Fixed by default, kept with `java: true`:
 
 - The sequence and spatial models integrate Omori from 0 to 0 days, so only the
   generic model counts (times its AIC weight).
 - Catalog columns are shifted (depth read from the hour, etc.) and times are GMT+8.
 - The catalog is not sorted, events go newest first.
-- `region_code` is used as the forecast length.
+- `forecast.region_code` is used as the forecast length.
+- Mc fixed at 4.0, the GR a-value used as b, the Omori fit uses inter-event times
+  and never converges, sequence k not scaled to the forecast magnitude, AICc with
+  integer division.
 
-These can be turned off with:
-
-    model:
-      fix_catalog: true
-      sort_catalog: true
-      fix_times: true
-      fix_length: true
+The fixed version fits Omori p and k by maximum likelihood on times since the
+mainshock, scales the sequence and spatial productivity to `forecast.min_magnitude`,
+and weights the three models with AICc on the events near each node.
 
 ## Tests
 
     python3 -m pytest tests
 
-Compared against Java runs on a Kaikoura subset, and the 2018-05-07 reference
-forecast is reproduced exactly.
+With `java: true` the output matches Java runs on a Kaikoura subset, and the
+2018-05-07 reference forecast is reproduced exactly.
 
 Remove the old `STEP/` folder and `setup.cfg` if upgrading in place.

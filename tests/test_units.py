@@ -67,6 +67,22 @@ class TestFits(unittest.TestCase):
         self.assertEqual(cc, 0.05)
         self.assertTrue(math.isnan(pp) and math.isnan(k))
 
+    def test_omori_mle(self):
+        rng = np.random.default_rng(1)
+        c, p, n, tobs = 0.05, 1.1, 5000, 30.0
+        q = 1 - p
+        u = rng.random(n)
+        t = ((c ** q + u * ((tobs + c) ** q - c ** q)) ** (1 / q)) - c
+        pp, cc, k = fits.omori_mle(t, tobs, c)
+        self.assertAlmostEqual(pp, p, delta=0.03)
+        self.assertAlmostEqual(k * fits.omori_int(c, pp, 0, tobs), n, delta=1e-6 * n)
+        self.assertTrue(math.isnan(fits.omori_mle([1.0], tobs)[0]))
+
+    def test_maxc_aicc(self):
+        self.assertAlmostEqual(fits.maxc([3.0, 3.1, 3.1, 3.2, 4.0]), 3.1)
+        self.assertAlmostEqual(fits.aicc(10, 3, -5.0), 16 + 24 / 6)
+        self.assertTrue(math.isnan(fits.aicc(4, 3, -5.0)))
+
     def test_ogata_single_event(self):
         e = Event(0.0, 0.0, 0.0, 5.0, 0)
         q = 1 - 1.1
@@ -132,8 +148,8 @@ class TestIO(unittest.TestCase):
         from step import config
         d = Path(tempfile.mkdtemp())
         base = 'start_date: "2018-05-07T00:00:00"\nend_date: "2018-08-07T00:00:00"\n'
-        cases = [("forecast: {region_code: 90}\n", 90.0),
-                 ("forecast: {region_code: 90}\nmodel: {fix_length: true}\n", 92.0),
+        cases = [("forecast: {region_code: 90}\nmodel: {java: true}\n", 90.0),
+                 ("forecast: {region_code: 90}\n", 92.0),
                  ("forecast: {region_code: 90, length_days: 3}\n", 3.0), ("", 92.0)]
         for i, (txt, days) in enumerate(cases):
             (d / f"{i}.yaml").write_text(base + txt)

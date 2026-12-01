@@ -1,5 +1,7 @@
 import math
 
+import numpy as np
+
 nan, inf = math.nan, math.inf
 
 
@@ -120,3 +122,67 @@ def weights(*s):
     w = [0.0 if v != v else math.exp(-0.5 * (v - m)) for v in s]
     tot = w[0] + w[1] + w[2]
     return [div(v, tot) for v in w]
+
+
+# corrected versions, used unless java=True
+
+def maxc(mags, dm=0.1):
+    """Maximum curvature Mc."""
+    b = np.floor(np.asarray(mags) / dm + 0.5).astype(int)
+    v, n = np.unique(b, return_counts=True)
+    return v[np.argmax(n)] * dm
+
+
+def omori_int(c, p, t0, t1):
+    if p == 1:
+        return math.log((t1 + c) / (t0 + c))
+    q = 1 - p
+    return ((t1 + c) ** q - (t0 + c) ** q) / q
+
+
+def omori_ll(k, c, p, t, tobs):
+    """Omori log likelihood of times t (days after the mainshock) in [0, tobs]."""
+    t = np.asarray(t, dtype=float)
+    if not (k > 0) or not (p == p):
+        return nan
+    return len(t) * math.log(k) - p * np.log(t + c).sum() - k * omori_int(c, p, 0.0, tobs)
+
+
+def omori_mle(t, tobs, c=0.05, lo=0.2, hi=3.0, tol=1e-6):
+    """
+    Fixed-c Omori p and k by maximum likelihood (golden section on p).
+
+    Returns:
+        p, c, k
+    """
+    t = np.asarray(t, dtype=float)
+    n = len(t)
+    if n < 2 or tobs <= 0:
+        return nan, c, nan
+    sl = np.log(t + c).sum()
+
+    def f(p):
+        return n * math.log(n / omori_int(c, p, 0.0, tobs)) - p * sl
+
+    g = (math.sqrt(5) - 1) / 2
+    a, b = lo, hi
+    x1, x2 = b - g * (b - a), a + g * (b - a)
+    f1, f2 = f(x1), f(x2)
+    while b - a > tol:
+        if f1 < f2:
+            a, x1, f1 = x1, x2, f2
+            x2 = a + g * (b - a)
+            f2 = f(x2)
+        else:
+            b, x2, f2 = x2, x1, f1
+            x1 = b - g * (b - a)
+            f1 = f(x1)
+    p = (a + b) / 2
+    return p, c, n / omori_int(c, p, 0.0, tobs)
+
+
+def aicc(n, k, ll):
+    d = n - k - 1
+    if d <= 0 or ll != ll:
+        return nan
+    return -2.0 * ll + 2 * k + 2 * k * (k + 1) / d

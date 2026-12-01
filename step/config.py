@@ -18,8 +18,6 @@ class Config:
     output: Path
     params: Params = field(default_factory=Params)
     days: float = 0.0
-    sort_catalog: bool = False
-    fix_catalog: bool = False
 
 
 def utc(s):
@@ -31,8 +29,7 @@ def read(path):
     """
     Read step_config.yaml (keys as in the old wrapper, paths relative to it).
 
-    Optional ``model`` section, all False by default (same output as Java):
-    fix_catalog, sort_catalog, fix_times, fix_length. See README.
+    ``model.java: true`` reproduces the Java code and its bugs (see README).
     """
     path = Path(path).resolve()
     with open(path) as f:
@@ -58,12 +55,16 @@ def read(path):
     p.lon_min = bd.get("lon_min", p.lon_min)
     p.lon_max = bd.get("lon_max", p.lon_max)
     md = c.get("model", {}) or {}
-    p.fix_times = bool(md.get("fix_times", False))
+    p.java = bool(md.get("java", False))
+    p.mc = md.get("mc", p.mc)
+    p.dmc = md.get("dmc", p.dmc)
+    p.mc_large = md.get("mc_large", p.mc_large)
+    p.nmin = md.get("nmin", p.nmin)
 
     start, end = utc(c["start_date"]), utc(c["end_date"])
     win = (end - start).total_seconds() / 86400.0
     days = fc.get("length_days", win)
-    if "length_days" not in fc and "region_code" in fc and not md.get("fix_length", False):
+    if "length_days" not in fc and "region_code" in fc and p.java:
         days = float(fc["region_code"])
     if days != win:
         warnings.warn(f"forecast length is {days} days, the window is {win} days")
@@ -72,6 +73,4 @@ def read(path):
     return Config(start=start, end=end, cat_start=utc(ca.get("start_date", "1900-01-01T00:00:00")),
                   catalog=(root / pa.get("catalog_file", "catalog.csv")).resolve(),
                   background=(root / pa.get("bg_rates", "NZZeroRate05.dat")).resolve(),
-                  output=out / name, params=p, days=days,
-                  sort_catalog=bool(md.get("sort_catalog", False)),
-                  fix_catalog=bool(md.get("fix_catalog", False)))
+                  output=out / name, params=p, days=days)

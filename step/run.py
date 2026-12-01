@@ -16,10 +16,10 @@ def forecast_window(cfg):
     tf = catalog.millis(*cfg.start.timetuple()[:6])
     box = (p.lat_min, p.lat_max, p.lon_min, p.lon_max)
     if cfg.catalog.suffix.lower() in (".csv", ".csep"):
-        ev = catalog.read_csv(cfg.catalog, t0, tf, box, fix=cfg.fix_catalog)
+        ev = catalog.read_csv(cfg.catalog, t0, tf, box, fix=not p.java)
     else:
-        ev = catalog.read_step(cfg.catalog, t0, tf, box, fix=cfg.fix_catalog)
-    if cfg.sort_catalog:
+        ev = catalog.read_step(cfg.catalog, t0, tf, box, fix=not p.java)
+    if not p.java:
         ev = sorted(ev, key=lambda e: e.t)
     out, _ = model.run(ev, bg, rates, p, tf, cfg.days)
     cfg.output.parent.mkdir(parents=True, exist_ok=True)

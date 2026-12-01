@@ -3,7 +3,7 @@ end_date: "2018-08-07T00:00:00"
 paths:
   data_dir: ./
   catalog_file: catalog.csep
-  bg_rates: NZZeroRate05.dat
+  bg_rates: null
   output_dir: ../forecasts/
   output_prefix: step
 

@@ -69,8 +69,9 @@ def read(path):
     if days != win:
         warnings.warn(f"forecast length is {days} days, the window is {win} days")
     out = (root / pa.get("output_dir", "../forecasts")).resolve()
+    bg = pa.get("bg_rates")
     name = f"{pa.get('output_prefix', 'step')}_{start.date()}_{end.date()}.dat"
     return Config(start=start, end=end, cat_start=utc(ca.get("start_date", "1900-01-01T00:00:00")),
                   catalog=(root / pa.get("catalog_file", "catalog.csv")).resolve(),
-                  background=(root / pa.get("bg_rates", "NZZeroRate05.dat")).resolve(),
+                  background=(root / bg).resolve() if bg else None,
                   output=out / name, params=p, days=days)

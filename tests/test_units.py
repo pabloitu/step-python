@@ -26,6 +26,16 @@ class TestGeo(unittest.TestCase):
         self.assertEqual(len(g), 57 * 77)
         self.assertEqual((g.lat[0], g.lon[0], g.lat[-1], g.lon[-1]), (-43.5, 171.7, -40.7, 175.5))
 
+    def test_no_background_file(self):
+        g = geo.Grid(geo.rect(-43.5, 171.7, -40.7, 175.5), 0.05)
+        r = forecast.read_background(None, g, 51, 10)
+        self.assertEqual(len(r), len(g))
+        self.assertTrue(all(np.all(v == 0) and len(v) == 51 for v in r))
+
+    def test_nbins(self):
+        self.assertEqual(model.Params(mmin=2.0, mmax=8.1).nbins, 62)
+        self.assertEqual(model.Params(mmin=2.0, mmax=8.1, java=True).nbins, 61)
+
     def test_circle_radius(self):
         lat, lon = -42.0 * geo.TR, 173.0 * geo.TR
         la, lo = geo.ring(lat, lon, 50.0)

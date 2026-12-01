@@ -71,7 +71,8 @@ def read_csv(path, t0, t1, box, mmin=2.95, zmax=45.5, zstep=40.0, fix=False):
             lon, lat, mag, z = float(r[0]), float(r[1]), float(r[2]), float(r[4])
             t = datetime.fromisoformat(r[3].strip())
             eid = r[5].strip() if len(r) > 5 else str(len(rows))
-            if not (-47.0 <= lat <= -34.0 and 164.0 <= lon % 360.0 <= 181.0) or mag < mmin or z > zmax:
+            nz = -47.0 <= lat <= -34.0 and 164.0 <= lon % 360.0 <= 181.0
+            if (not nz and not fix) or mag < mmin or z > zmax:
                 continue
             rows.append((lon, lat, float(f"{mag:3.1f}"), t, z, eid))
     out = []

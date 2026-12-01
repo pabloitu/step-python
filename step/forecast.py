@@ -11,7 +11,9 @@ def key(lat, lon, prec):
 
 
 def read_background(path, grid, nbins, skip, prec=0.01):
-    """Rates per grid node (None if missing), first ``skip`` bins dropped."""
+    """Rates per grid node (None if missing), first ``skip`` bins dropped. No file, zero rates."""
+    if path is None:
+        return [np.zeros(nbins) for _ in grid.lat]
     rows = {}
     with open(path) as f:
         for line in f:

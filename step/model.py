@@ -38,7 +38,8 @@ class Params:
 
     @property
     def nbins(self):
-        return 1 + int((self.mmax - self.mmin) / self.dm)
+        n = (self.mmax - self.mmin) / self.dm
+        return 1 + (int(n) if self.java else round(n))
 
     @property
     def mags(self):

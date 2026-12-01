@@ -16,7 +16,6 @@ catalog:
 
 forecast:
   min_magnitude: 5.0
-  region_code: 90
   parameters:
     a_value: -1.59
     b_value: 1.03

@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "step"
+version = "2.0.0"
+description = "Short-Term Earthquake Probability model, Python port of the OpenSHA STEP code"
+readme = "README.md"
+authors = [{name = "Kenny Graham"}, {name = "Matt Gerstenberger"}]
+requires-python = ">=3.9"
+dependencies = ["numpy>=1.21", "pyyaml>=5.1"]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.scripts]
+run = "step.run:main"
+
+[tool.setuptools]
+packages = ["step"]

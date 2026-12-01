@@ -1,0 +1,35 @@
+start_date: "2018-05-07T00:00:00"
+end_date: "2018-08-07T00:00:00"
+paths:
+  data_dir: ./
+  catalog_file: catalog.csep
+  bg_rates: NZZeroRate05.dat
+  output_dir: ../forecasts/
+  output_prefix: step
+
+catalog:
+  start_date: "2016-09-23T13:00:00"
+  end_date: "2018-05-07T00:00:00"
+  min_magnitude: 3.0
+  max_magnitude: 8.0
+  delta_magnitude: 0.1
+
+forecast:
+  min_magnitude: 5.0
+  region_code: 90
+  parameters:
+    a_value: -1.59
+    b_value: 1.03
+    p_value: 1.07
+    c_value: 0.04
+
+grid:
+  spacing: 0.05
+  precision: 0.01
+  anchor: 0.0
+  cutoff: 0.5
+  bounds:
+    lat_min: -43.5
+    lat_max: -40.7
+    lon_min: 171.7
+    lon_max: 175.5

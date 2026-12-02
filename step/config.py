@@ -27,14 +27,15 @@ def utc(s):
 
 def read(path):
     """
-    Read step_config.yaml (keys as in the old wrapper, paths relative to it).
+    Read step_config.yaml (keys as in the old wrapper). ``catalog_file`` is relative to the
+    config file, ``bg_rates`` and ``output_dir`` to the working folder (the model folder).
 
     ``model.java: true`` reproduces the Java code and its bugs (see README).
     """
     path = Path(path).resolve()
     with open(path) as f:
         c = yaml.safe_load(f)
-    root = path.parent
+    root, cwd = path.parent, Path.cwd()
     pa, ca, fc, gr = c.get("paths", {}), c.get("catalog", {}), c.get("forecast", {}), c.get("grid", {})
     fp, bd = fc.get("parameters", {}), gr.get("bounds", {})
     p = Params()
@@ -68,10 +69,10 @@ def read(path):
         days = float(fc["region_code"])
     if days != win:
         warnings.warn(f"forecast length is {days} days, the window is {win} days")
-    out = (root / pa.get("output_dir", "../forecasts")).resolve()
+    out = (cwd / pa.get("output_dir", "forecasts")).resolve()
     bg = pa.get("bg_rates")
     name = f"{pa.get('output_prefix', 'step')}_{start.date()}_{end.date()}.dat"
     return Config(start=start, end=end, cat_start=utc(ca.get("start_date", "1900-01-01T00:00:00")),
                   catalog=(root / pa.get("catalog_file", "catalog.csv")).resolve(),
-                  background=(root / bg).resolve() if bg else None,
+                  background=(cwd / bg).resolve() if bg else None,
                   output=out / name, params=p, days=days)

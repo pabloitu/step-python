@@ -3,6 +3,7 @@ Java STEP output vs the port. Kaikoura subset of catalog.csep (Nov 2016), synthe
 background on a 0.1 deg grid. 1 day newest first, 1 and 7 days sorted.
 """
 import gzip
+import os
 import shutil
 import unittest
 from pathlib import Path
@@ -19,12 +20,15 @@ class TestJavaRegression(unittest.TestCase):
     def setUp(self):
         import tempfile
         self.tmp = Path(tempfile.mkdtemp())
+        self.cwd = Path.cwd()
+        os.chdir(self.tmp)
         for f in ("catalog.csv", "cat_step.txt", "bg.dat"):
             shutil.copy(ART / f, self.tmp / f)
         lines = (ART / "cat_step.txt").read_text().splitlines(keepends=True)
         (self.tmp / "cat_sorted.txt").write_text("".join(reversed(lines)))
 
     def tearDown(self):
+        os.chdir(self.cwd)
         shutil.rmtree(self.tmp)
 
     def forecast(self, cat, end, prefix, model={"java": True}):

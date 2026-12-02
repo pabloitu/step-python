@@ -20,6 +20,7 @@ RUN python3 -m venv $VIRTUAL_ENV
 
 COPY --chown=$USERNAME:$USERNAME pyproject.toml README.md ./
 COPY --chown=$USERNAME:$USERNAME step/ step/
+COPY --chown=$USERNAME:$USERNAME data/ data/
 RUN pip install --no-cache-dir .
 
 ENTRYPOINT ["run"]

@@ -20,8 +20,10 @@ Output goes to `{output_dir}/{output_prefix}_{start}_{end}.dat`, same format as 
 Same keys as the old wrapper. `catalog.min_magnitude` is the mainshock threshold,
 `catalog.max_magnitude`/`delta_magnitude` and `forecast.min_magnitude` set the bins.
 The forecast length is `end_date - start_date`, or `forecast.length_days`.
-`paths.bg_rates` is the background rates file; leave it out (or null) for zero
-background rates, as with the NZ zero-rate files.
+`paths.catalog_file` is relative to the config file. `paths.bg_rates` (static data,
+e.g. in `data/`) and `paths.output_dir` (default `forecasts/`) are relative to the
+folder it is run in. Leave `bg_rates` out (or null) for zero background rates, as
+with the NZ zero-rate files.
 
 Optional `model` section:
 

@@ -182,7 +182,8 @@ def omori_mle(t, tobs, c=0.05, lo=0.2, hi=3.0, tol=1e-6):
 
 
 def aicc(n, k, ll):
-    d = n - k - 1
-    if d <= 0 or ll != ll:
+    """AICc, plain AIC when n <= k + 1 (as Java for n = k + 1)."""
+    if ll != ll:
         return nan
-    return -2.0 * ll + 2 * k + 2 * k * (k + 1) / d
+    d = n - k - 1
+    return -2.0 * ll + 2 * k + (2 * k * (k + 1) / d if d > 0 else 0.0)

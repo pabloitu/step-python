@@ -91,7 +91,9 @@ class TestFits(unittest.TestCase):
     def test_maxc_aicc(self):
         self.assertAlmostEqual(fits.maxc([3.0, 3.1, 3.1, 3.2, 4.0]), 3.1)
         self.assertAlmostEqual(fits.aicc(10, 3, -5.0), 16 + 24 / 6)
-        self.assertTrue(math.isnan(fits.aicc(4, 3, -5.0)))
+        self.assertEqual(fits.aicc(4, 3, -5.0), 16.0)
+        self.assertEqual(fits.aicc(0, 0, -3.0), 6.0)
+        self.assertTrue(math.isnan(fits.aicc(10, 3, math.nan)))
 
     def test_ogata_single_event(self):
         e = Event(0.0, 0.0, 0.0, 5.0, 0)

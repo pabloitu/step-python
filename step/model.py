@@ -329,7 +329,8 @@ def run(events, bg, bgrates, par, tf, days):
                 m.after.extend(s.after)
                 s.static = True
 
-    idx = {key(a, b, par.prec): j for j, (a, b) in enumerate(zip(bg.lat, bg.lon))}
+    idx = {key(a, b, par.prec): j for j, (a, b) in enumerate(zip(bg.lat, bg.lon))
+           if par.java or bgrates[j] is not None}
     out = [None if r is None else r.copy() for r in bgrates]
     cum = np.array([-np.inf if r is None else seqsum(r) for r in out])
     for s in seqs:

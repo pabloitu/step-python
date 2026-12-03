@@ -3,7 +3,7 @@ end_date: "2018-08-07T00:00:00"
 paths:
   data_dir: ./
   catalog_file: catalog.csep
-  bg_rates: null
+  bg_rates: data/nz_csep_region.dat
   output_dir: forecasts/
   output_prefix: step
 
@@ -23,12 +23,12 @@ forecast:
     c_value: 0.04
 
 grid:
-  spacing: 0.05
+  spacing: 0.1
   precision: 0.01
-  anchor: 0.0
+  anchor: 0.05
   cutoff: 0.5
   bounds:
-    lat_min: -43.5
-    lat_max: -40.7
-    lon_min: 171.7
-    lon_max: 175.5
+    lat_min: -47.8
+    lat_max: -33.9
+    lon_min: 165.7
+    lon_max: 179.2

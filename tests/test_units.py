@@ -1,5 +1,6 @@
 import math
 import unittest
+from pathlib import Path
 
 import numpy as np
 
@@ -168,6 +169,29 @@ class TestIO(unittest.TestCase):
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore")
                 self.assertEqual(config.read(d / f"{i}.yaml").days, days)
+
+    def test_mag_bins(self):
+        import tempfile
+        from types import SimpleNamespace
+        g = SimpleNamespace(lat=[-42.05], lon=[173.05])
+        path = Path(tempfile.mkdtemp()) / "f.dat"
+        for centred, (m0, m1) in [(False, (3.0, 3.1)), (True, (2.95, 3.05))]:
+            forecast.write(path, g, [np.array([1.0, 0.5])], 3.0, 0.1, 0.1, centred=centred)
+            m = np.loadtxt(path)[:, 6:8]
+            np.testing.assert_allclose(m, [[m0, m1], [m0 + 0.1, m1 + 0.1]])
+
+    def test_nz_region(self):
+        from step import config
+        root = Path(__file__).parents[1]
+        p = config.read(root / "input" / "step_config.yaml").params
+        g = geo.Grid(geo.rect(p.lat_min, p.lon_min, p.lat_max, p.lon_max), p.spacing,
+                     (p.anchor, p.anchor))
+        bg = forecast.read_background(root / "data" / "nz_csep_region.dat", g, p.nbins, 0)
+        self.assertEqual(sum(r is not None for r in bg), 6343)
+        ev = [Event(-42.69, 173.02, 15.0, 7.8, catalog.millis(2016, 11, 13, 11, 2, 56))]
+        out, _ = model.run(ev, g, bg, p, catalog.millis(2016, 11, 14), 1.0)
+        self.assertTrue(all((r is None) == (b is None) for r, b in zip(out, bg)))
+        self.assertGreater(sum(r.sum() for r in out if r is not None), 0)
 
 
 if __name__ == "__main__":

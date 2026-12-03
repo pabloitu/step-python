@@ -23,7 +23,7 @@ def forecast_window(cfg):
         ev = sorted(ev, key=lambda e: e.t)
     out, _ = model.run(ev, bg, rates, p, tf, cfg.days)
     cfg.output.parent.mkdir(parents=True, exist_ok=True)
-    forecast.write(cfg.output, bg, out, p.mmin, p.dm, p.spacing)
+    forecast.write(cfg.output, bg, out, p.mmin, p.dm, p.spacing, centred=p.java)
     return cfg.output
 
 

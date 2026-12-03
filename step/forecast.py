@@ -44,8 +44,11 @@ def jstr(x):
     return ("-" if sign else "") + ds[0] + "." + (ds[1:] or "0") + "E" + str(e10)
 
 
-def write(path, grid, rates, mmin, dm, spacing, zmin=0.0, zmax=40.0):
-    """Write the forecast in the Java ascii format."""
+def write(path, grid, rates, mmin, dm, spacing, zmin=0.0, zmax=40.0, centred=False):
+    """
+    Write the forecast in the Java ascii format. Bins are ``[m, m + dm)``, or centred on m as
+    in Java with ``centred``.
+    """
     h = spacing / 2.0
     zs = f"{jstr(zmin)}    {jstr(zmax)}"
     with open(path, "w") as f:
@@ -54,6 +57,6 @@ def write(path, grid, rates, mmin, dm, spacing, zmin=0.0, zmax=40.0):
                 continue
             c = f"{lo - h:.4f}    {lo + h:.4f}    {la - h:.4f}    {la + h:.4f}    {zs}"
             for i, v in enumerate(r):
-                m = mmin + i * dm
+                m = mmin + i * dm - (dm / 2.0 if centred else 0.0)
                 v = 1.0e-11 if v == 0 else v
-                f.write(f"{c}    {m - dm / 2.0:.2f}    {m + dm / 2.0:.2f}    {jstr(float(v))}     1\n")
+                f.write(f"{c}    {m:.2f}    {m + dm:.2f}    {jstr(float(v))}     1\n")

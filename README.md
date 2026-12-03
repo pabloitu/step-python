@@ -22,8 +22,14 @@ Same keys as the old wrapper. `catalog.min_magnitude` is the mainshock threshold
 The forecast length is `end_date - start_date`, or `forecast.length_days`.
 `paths.catalog_file` is relative to the config file. `paths.bg_rates` (static data,
 e.g. in `data/`) and `paths.output_dir` (default `forecasts/`) are relative to the
-folder it is run in. Leave `bg_rates` out (or null) for zero background rates, as
-with the NZ zero-rate files.
+folder it is run in. Leave `bg_rates` out (or null) for zero background rates on
+every grid node.
+
+The forecast covers the grid nodes found in `bg_rates`. A line with
+only `0 lon lat` is a node with zero rates. The default config uses
+`data/nz_csep_region.dat`, the 6343 cells of the pyCSEP NZ testing region
+(0.1 deg, nodes at cell centres, so `anchor: 0.05`). Forecast bins are
+`[m, m + delta_magnitude)` from `forecast.min_magnitude`.
 
 Optional `model` section:
 
@@ -43,6 +49,8 @@ Fixed by default, kept with `java: true`:
 - Catalog columns are shifted (depth read from the hour, etc.) and times are GMT+8.
 - The catalog is not sorted, events go newest first.
 - `forecast.region_code` is used as the forecast length.
+- Magnitude bins are written centred on m, half a bin below the CSEP bins.
+- Nodes missing from `bg_rates` still get aftershock rates.
 - Mc fixed at 4.0, the GR a-value used as b, the Omori fit uses inter-event times
   and never converges, sequence k not scaled to the forecast magnitude, AICc with
   integer division.
